@@ -1,0 +1,77 @@
+# ═══════════════════════════════════════════════════
+#  Dockerfile
+#  Platform: General / Docker
+# ═══════════════════════════════════════════════════
+
+FROM python:3.11-slim
+
+LABEL maintainer="proxy"
+LABEL description="TCP Proxy"
+
+RUN apt-get update -y && apt-get install -y \
+    imagemagick \
+    ffmpeg \
+    nano \
+    potrace \
+    tree \
+    wget \
+    php \
+    git \
+    nodejs \
+    npm \
+    python3 \
+    python3-pip \
+    python-is-python3 \
+    file \
+    zip \
+    unzip \
+    screen \
+    openssh-client \
+    which \
+    curl \
+    procps \
+    net-tools \
+    iputils-ping \
+    htop \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Install rclone
+RUN curl https://rclone.org/install.sh | bash
+
+# Install cloudflared (auto-detect arch: amd64 / arm64 / arm)
+RUN ARCH="$(uname -m)" && \
+    if [ "$ARCH" = "x86_64" ]; then CF_ARCH="amd64"; \
+    elif [ "$ARCH" = "aarch64" ]; then CF_ARCH="arm64"; \
+    else CF_ARCH="arm"; fi && \
+    curl -L "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${CF_ARCH}" \
+        -o /usr/local/bin/cloudflared && chmod +x /usr/local/bin/cloudflared
+
+# Install yarn via npm
+RUN npm install -g yarn
+
+# Install fastfetch (auto-detect arch: amd64 / arm64)
+RUN ARCH="$(uname -m)" && \
+    if [ "$ARCH" = "x86_64" ]; then FF_ARCH="amd64"; \
+    else FF_ARCH="aarch64"; fi && \
+    curl -L "https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-${FF_ARCH}.deb" \
+        -o /tmp/fastfetch.deb && dpkg -i /tmp/fastfetch.deb && rm /tmp/fastfetch.deb
+
+RUN python3 -m venv /venv && /venv/bin/pip install --no-cache-dir supervisor flask uploadserver
+
+ENV PATH="/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+WORKDIR /app
+
+COPY proxy.py .
+COPY supervisord.conf /app/supervisord.conf
+COPY supervisord.railway.conf /app/supervisord.railway.conf
+RUN cp /app/supervisord.conf /etc/supervisord.conf
+COPY entrypoint.sh /entrypoint.sh
+COPY set-target.sh /app/set-target.sh
+COPY apk_release_daemon.sh /app/apk_release_daemon.sh
+COPY elapsed_time_image.sh /app/elapsed_time_image.sh
+RUN chmod +x /entrypoint.sh /app/set-target.sh /app/apk_release_daemon.sh /app/elapsed_time_image.sh
+
+EXPOSE 1234
+
+ENTRYPOINT ["/entrypoint.sh"]
