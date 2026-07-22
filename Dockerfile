@@ -35,6 +35,12 @@ RUN apt-get update -y && apt-get install -y \
     htop \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
+# Install Google Cloud SDK
+RUN curl -sSL https://sdk.cloud.google.com | bash -s -- --disable-prompts --install-dir=/usr/local && \
+    ln -sf /usr/local/google-cloud-sdk/bin/gcloud /usr/local/bin/gcloud && \
+    ln -sf /usr/local/google-cloud-sdk/bin/gsutil /usr/local/bin/gsutil && \
+    ln -sf /usr/local/google-cloud-sdk/bin/bq /usr/local/bin/bq
+
 # Install rclone
 RUN curl https://rclone.org/install.sh | bash
 
