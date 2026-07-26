@@ -39,6 +39,7 @@ RUN apt-get update -y && apt-get install -y \
     adb \
     microsocks \
     jq \
+    netcat-openbsd \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Install bore (tunnel tool, auto-detect arch)
@@ -56,6 +57,14 @@ RUN ARCH="$(uname -m)" && \
     else CHISEL_ARCH="amd64"; fi && \
     curl -L "https://github.com/jpillora/chisel/releases/download/v1.11.8/chisel_1.11.8_linux_${CHISEL_ARCH}.gz" | gunzip > /usr/local/bin/chisel && \
     chmod +x /usr/local/bin/chisel
+
+# Install ttyd (web terminal, auto-detect arch)
+RUN ARCH="$(uname -m)" && \
+    if [ "$ARCH" = "x86_64" ]; then TTYD_ARCH="x86_64"; \
+    elif [ "$ARCH" = "aarch64" ]; then TTYD_ARCH="aarch64"; \
+    else TTYD_ARCH="x86_64"; fi && \
+    curl -L "https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.${TTYD_ARCH}" -o /usr/local/bin/ttyd && \
+    chmod +x /usr/local/bin/ttyd
 
 # Install Google Cloud SDK
 RUN curl -sSL https://sdk.cloud.google.com | bash -s -- --disable-prompts --install-dir=/usr/local && \
