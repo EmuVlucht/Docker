@@ -33,6 +33,7 @@ RUN apt-get update -y && apt-get install -y \
     net-tools \
     iputils-ping \
     htop \
+    haproxy \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Install Google Cloud SDK
