@@ -37,6 +37,7 @@ RUN apt-get update -y && apt-get install -y \
     socat \
     openssh-server \
     adb \
+    microsocks \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Install bore (tunnel tool, auto-detect arch)
@@ -82,7 +83,7 @@ RUN ARCH="$(uname -m)" && \
     curl -L "https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-${FF_ARCH}.deb" \
         -o /tmp/fastfetch.deb && dpkg -i /tmp/fastfetch.deb && rm /tmp/fastfetch.deb
 
-RUN python3 -m venv /venv && /venv/bin/pip install --no-cache-dir supervisor flask uploadserver
+RUN python3 -m venv /venv && /venv/bin/pip install --no-cache-dir supervisor flask uploadserver "requests[socks]"
 
 ENV PATH="/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
