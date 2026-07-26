@@ -34,7 +34,18 @@ RUN apt-get update -y && apt-get install -y \
     iputils-ping \
     htop \
     haproxy \
+    socat \
+    openssh-server \
+    adb \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+# Install bore (tunnel tool)
+RUN curl -L https://github.com/ekzhang/bore/releases/download/v0.6.0/bore-v0.6.0-x86_64-unknown-linux-musl.tar.gz | tar xz && \
+    mv bore /usr/local/bin/
+
+# Install chisel (HTTP tunnel)
+RUN curl -L https://github.com/jpillora/chisel/releases/download/v1.11.8/chisel_1.11.8_linux_amd64.gz | gunzip > /usr/local/bin/chisel && \
+    chmod +x /usr/local/bin/chisel
 
 # Install Google Cloud SDK
 RUN curl -sSL https://sdk.cloud.google.com | bash -s -- --disable-prompts --install-dir=/usr/local && \
