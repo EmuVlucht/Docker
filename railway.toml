@@ -1,0 +1,30 @@
+# ═══════════════════════════════════════════════════
+#  railway.toml
+#  Konfigurasi deployment Railway
+# ═══════════════════════════════════════════════════
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+startCommand = "/entrypoint.sh"
+healthcheckPath = "/"
+healthcheckTimeout = 300
+restartPolicyType = "on_failure"
+restartPolicyMaxRetries = 3
+
+# ─────────────────────────────────────────────────────
+# Environment variables (set via Railway dashboard)
+# ─────────────────────────────────────────────────────
+# VNC_MODE=1               → aktifkan Android VNC mode
+# ANDROID_RAM=2048         → RAM untuk QEMU (MB), default 2048
+# ANDROID_SMP=2            → jumlah vCPU QEMU, default 2
+# ANDROID_DISK_SIZE=8G     → ukuran disk Android, default 8G
+# ANDROID_ISO_URL=...      → custom URL ISO jika ingin ganti versi
+#
+# Mode default (VNC_MODE tidak di-set / 0):
+#   PORT         → port proxy TCP (default 1234)
+#   TARGET_URL   → URL target proxy
+#   TARGET_HOST  → host target proxy
+#   TARGET_PORT  → port target proxy

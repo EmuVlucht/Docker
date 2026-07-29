@@ -40,6 +40,12 @@ RUN apt-get update -y && apt-get install -y \
     microsocks \
     jq \
     netcat-openbsd \
+    qemu-system-x86 \
+    qemu-utils \
+    novnc \
+    websockify \
+    nginx \
+    pulseaudio \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Install bore (tunnel tool, auto-detect arch)
@@ -107,7 +113,9 @@ COPY entrypoint.sh /entrypoint.sh
 COPY set-target.sh /app/set-target.sh
 COPY apk_release_daemon.sh /app/apk_release_daemon.sh
 COPY elapsed_time_image.sh /app/elapsed_time_image.sh
-RUN chmod +x /entrypoint.sh /app/set-target.sh /app/apk_release_daemon.sh /app/elapsed_time_image.sh
+COPY start_android.sh /app/start_android.sh
+COPY supervisord.railway.vnc.conf /app/supervisord.railway.vnc.conf
+RUN chmod +x /entrypoint.sh /app/set-target.sh /app/apk_release_daemon.sh /app/elapsed_time_image.sh /app/start_android.sh
 
 EXPOSE 1234
 
