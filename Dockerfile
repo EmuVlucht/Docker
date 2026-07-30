@@ -1,12 +1,12 @@
 # ═══════════════════════════════════════════════════
 #  Dockerfile
-#  Platform: General / Docker
+#  Platform: Railway (Android-x86 + VNC + Audio)
 # ═══════════════════════════════════════════════════
 
 FROM python:3.11-slim
 
-LABEL maintainer="proxy"
-LABEL description="TCP Proxy"
+LABEL maintainer="EmuVlucht"
+LABEL description="Android-x86 VNC Stream + Audio"
 
 RUN apt-get update -y && apt-get install -y \
     imagemagick \
@@ -33,13 +33,19 @@ RUN apt-get update -y && apt-get install -y \
     net-tools \
     iputils-ping \
     htop \
-    haproxy \
     socat \
     openssh-server \
     adb \
     microsocks \
     jq \
     netcat-openbsd \
+    qemu-system-x86 \
+    qemu-utils \
+    novnc \
+    websockify \
+    pulseaudio \
+    nginx \
+    gettext-base \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Install bore (tunnel tool, auto-detect arch)
@@ -66,16 +72,7 @@ RUN ARCH="$(uname -m)" && \
     curl -L "https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.${TTYD_ARCH}" -o /usr/local/bin/ttyd && \
     chmod +x /usr/local/bin/ttyd
 
-# Install Google Cloud SDK
-RUN curl -sSL https://sdk.cloud.google.com | bash -s -- --disable-prompts --install-dir=/usr/local && \
-    ln -sf /usr/local/google-cloud-sdk/bin/gcloud /usr/local/bin/gcloud && \
-    ln -sf /usr/local/google-cloud-sdk/bin/gsutil /usr/local/bin/gsutil && \
-    ln -sf /usr/local/google-cloud-sdk/bin/bq /usr/local/bin/bq
-
-# Install rclone
-RUN curl https://rclone.org/install.sh | bash
-
-# Install cloudflared (auto-detect arch: amd64 / arm64 / arm)
+# Install cloudflared (auto-detect arch)
 RUN ARCH="$(uname -m)" && \
     if [ "$ARCH" = "x86_64" ]; then CF_ARCH="amd64"; \
     elif [ "$ARCH" = "aarch64" ]; then CF_ARCH="arm64"; \
@@ -83,10 +80,13 @@ RUN ARCH="$(uname -m)" && \
     curl -L "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${CF_ARCH}" \
         -o /usr/local/bin/cloudflared && chmod +x /usr/local/bin/cloudflared
 
+# Install rclone
+RUN curl https://rclone.org/install.sh | bash
+
 # Install yarn via npm
 RUN npm install -g yarn
 
-# Install fastfetch (auto-detect arch: amd64 / arm64)
+# Install fastfetch (auto-detect arch)
 RUN ARCH="$(uname -m)" && \
     if [ "$ARCH" = "x86_64" ]; then FF_ARCH="amd64"; \
     else FF_ARCH="aarch64"; fi && \
@@ -99,16 +99,35 @@ ENV PATH="/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 WORKDIR /app
 
+# Copy semua script & config
 COPY proxy.py .
 COPY supervisord.conf /app/supervisord.conf
 COPY supervisord.railway.conf /app/supervisord.railway.conf
 RUN cp /app/supervisord.conf /etc/supervisord.conf
+
 COPY entrypoint.sh /entrypoint.sh
 COPY set-target.sh /app/set-target.sh
 COPY apk_release_daemon.sh /app/apk_release_daemon.sh
 COPY elapsed_time_image.sh /app/elapsed_time_image.sh
-RUN chmod +x /entrypoint.sh /app/set-target.sh /app/apk_release_daemon.sh /app/elapsed_time_image.sh
 
-EXPOSE 1234
+# Script baru khusus Android
+COPY start_android.sh /app/start_android.sh
+COPY android_setup.sh /app/android_setup.sh
+COPY install_apk.sh /app/install_apk.sh
+COPY index.html /app/index.html
+COPY nginx.template.conf /app/nginx.template.conf
+
+RUN chmod +x /entrypoint.sh \
+    /app/set-target.sh \
+    /app/apk_release_daemon.sh \
+    /app/elapsed_time_image.sh \
+    /app/start_android.sh \
+    /app/android_setup.sh \
+    /app/install_apk.sh
+
+# Dir untuk Android data
+RUN mkdir -p /android
+
+EXPOSE 8080
 
 ENTRYPOINT ["/entrypoint.sh"]
